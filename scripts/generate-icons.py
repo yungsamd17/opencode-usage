@@ -31,4 +31,6 @@ if __name__ == "__main__":
     draw(192).save("icons/icon-192.png")
     draw(512).save("icons/icon-512.png")
     draw(512, pad_ratio=0.12).save("icons/icon-maskable-512.png")
+    draw(180).save("icons/apple-touch-icon.png")
+    draw(32).save("icons/favicon-32.png")
     print("icons written")

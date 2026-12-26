@@ -57,17 +57,15 @@ Live: https://opencode-meter.vercel.app
 ## Self-host / deploy
 
 Deploy the folder to Vercel (or any host that runs the `api/usage.js`
-serverless function). No build step, no environment variables.
+serverless function). No environment variables. The only build step
+generates the PNG icons (192, 512, maskable 512, apple-touch 180,
+favicon) from the `icons/icon.svg` shapes, so Git deployments include
+them even though the binary files are not committed:
 
 ```sh
 vercel deploy --prod
-```
-
-PNG icons are generated from `icons/icon.svg` shapes:
-
-```sh
-pip install Pillow
-python3 scripts/generate-icons.py
+# or locally, no dependencies:
+node scripts/generate-icons.mjs
 ```
 
 ## License
