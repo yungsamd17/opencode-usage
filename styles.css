@@ -63,4 +63,7 @@ a{color:var(--ink)}
   .notice-title,.notice a{color:#fbbf24}
 }
 footer{margin-top:32px;font-size:13px;color:var(--muted)}
+.notice-title svg{flex:none}
+.gh-link{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.gh-link svg{flex:none}
 .linkbtn{background:none;color:var(--ink);text-decoration:underline;padding:8px 0;min-height:44px}

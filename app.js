@@ -128,7 +128,7 @@ function render(){
     </div>
   </section>
   ${keyNotice()}
-  <footer>Fan-made project. Not affiliated with OpenCode or Anomaly.<br>Key and calibration stay in this browser. <button class="linkbtn" id="settings">Replace or remove API key</button> · <a href="${REPO_URL}" target="_blank" rel="noopener">Source code on GitHub</a></footer>`;
+  <footer>Fan-made project. Not affiliated with OpenCode or Anomaly.<br>Key and calibration stay in this browser. <button class="linkbtn" id="settings">Replace or remove API key</button> · ${githubLink()}</footer>`;
   document.getElementById('refresh').onclick=()=>refresh(true);
   document.querySelectorAll('.col').forEach(el=>el.onclick=()=>{state.selected=el.dataset.day;render();});
   document.getElementById('mark').onclick=markLimit;
@@ -159,9 +159,14 @@ function markLimit(){
   localStorage.setItem(LS.marks,JSON.stringify(ms)); state.error=''; render();
 }
 const REPO_URL='https://github.com/yungsamd17/opencode-usage';
+const WARNING_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5" stroke-width="2.4"/><circle cx="12" cy="17" r="1.3" fill="currentColor" stroke="none"/></svg>';
+const GITHUB_ICON='<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
+function githubLink(){
+  return `<a class="gh-link" href="${REPO_URL}" target="_blank" rel="noopener">${GITHUB_ICON}Source code on GitHub</a>`;
+}
 function keyNotice(){
   return `<div class="notice" role="note">
-    <div class="notice-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.729a.75.75 0 0 0-1.22-.235L.918 13.425a.25.25 0 0 0 .22.375h13.724a.25.25 0 0 0 .22-.375L9.22 1.776Zm.47 4.224a.75.75 0 0 1 .75.75v3a.75.75 0 0 1-1.5 0v-3a.75.75 0 0 1 .75-.75Zm0 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>Warning</div>
+    <div class="notice-title">${WARNING_ICON}Warning</div>
     <p>Your API key is stored only in this browser's localStorage. On refresh it is sent through this site's stateless Vercel proxy function to OpenCode. The proxy stores nothing and logs nothing. <a href="${REPO_URL}" target="_blank" rel="noopener">Audit the source code on GitHub</a>, including the proxy in <span class="mono">api/usage.js</span>.</p>
   </div>`;
 }
@@ -175,7 +180,7 @@ function renderSetup(replace){
     <input type="password" id="key" placeholder="API key" autocomplete="off" aria-label="OpenCode API key">
     <div class="actions"><button id="save">${replace?'Replace key':'Save and load usage'}</button>
     ${replace?'<button id="remove" class="secondary">Remove key</button><button id="back" class="secondary">Back</button>':''}</div>
-    <footer>Fan-made project. Not affiliated with OpenCode or Anomaly. · <a href="${REPO_URL}" target="_blank" rel="noopener">Source code on GitHub</a></footer>
+    <footer>Fan-made project. Not affiliated with OpenCode or Anomaly. · ${githubLink()}</footer>
   </div>`;
   document.getElementById('save').onclick=async()=>{
     const v=document.getElementById('key').value.trim();
