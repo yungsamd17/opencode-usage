@@ -7,7 +7,7 @@ hero and is hidden at zero.
 
 Fan-made project. Not affiliated with OpenCode or Anomaly.
 
-Live: https://opencode-usage-chi.vercel.app
+Live: https://opencode-meter.vercel.app
 
 ## Architecture
 
