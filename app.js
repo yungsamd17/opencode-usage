@@ -128,7 +128,7 @@ function render(){
     </div>
   </section>
   ${keyNotice()}
-  <footer>Key and calibration stay in this browser. <button class="linkbtn" id="settings">Replace or remove API key</button> · <a href="${REPO_URL}" target="_blank" rel="noopener">Source code on GitHub</a></footer>`;
+  <footer>Fan-made project. Not affiliated with OpenCode or Anomaly.<br>Key and calibration stay in this browser. <button class="linkbtn" id="settings">Replace or remove API key</button> · <a href="${REPO_URL}" target="_blank" rel="noopener">Source code on GitHub</a></footer>`;
   document.getElementById('refresh').onclick=()=>refresh(true);
   document.querySelectorAll('.col').forEach(el=>el.onclick=()=>{state.selected=el.dataset.day;render();});
   document.getElementById('mark').onclick=markLimit;
@@ -175,6 +175,7 @@ function renderSetup(replace){
     <input type="password" id="key" placeholder="API key" autocomplete="off" aria-label="OpenCode API key">
     <div class="actions"><button id="save">${replace?'Replace key':'Save and load usage'}</button>
     ${replace?'<button id="remove" class="secondary">Remove key</button><button id="back" class="secondary">Back</button>':''}</div>
+    <footer>Fan-made project. Not affiliated with OpenCode or Anomaly. · <a href="${REPO_URL}" target="_blank" rel="noopener">Source code on GitHub</a></footer>
   </div>`;
   document.getElementById('save').onclick=async()=>{
     const v=document.getElementById('key').value.trim();
