@@ -1,4 +1,15 @@
 'use strict';
+/*
+ * Architecture: the home/data UI (hero meter, 7-day graph, day panel,
+ * models, estimated cap) mirrors the Muse OpenCode Usage Space
+ * (React/TypeScript) as the base: same layout values, copy, and states.
+ * PWA-only additions are layered on top and marked "PWA addition":
+ * API key setup screen, orange API/proxy warning notice, GitHub source
+ * links/icon, fan-made non-affiliation note, and the
+ * localStorage + stateless proxy data layer below.
+ * When the Space UI changes, copy its values into render()/dayPanel()/
+ * modelRow() and styles.css, then re-check the marked additions.
+ */
 const LS = { key:'oc.key', marks:'oc.marks', snap:'oc.snapshot' };
 const $app = document.getElementById('app');
 let state = { days:[], fetchedAt:null, selected:null, refreshing:false, error:'' };
@@ -214,15 +225,18 @@ const WARNING_ICON_SMALL='<svg viewBox="0 0 24 24" width="14" height="14" fill="
 const REPO_URL='https://github.com/yungsamd17/opencode-usage';
 const WARNING_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4.5" stroke-width="2.4"/><circle cx="12" cy="17" r="1.3" fill="currentColor" stroke="none"/></svg>';
 const GITHUB_ICON='<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
+// PWA addition: GitHub source link/icon.
 function githubLink(){
   return `<a class="gh-link" href="${REPO_URL}" target="_blank" rel="noopener">${GITHUB_ICON}Source code on GitHub</a>`;
 }
+// PWA addition: orange API/proxy warning notice (setup screen).
 function keyNotice(){
   return `<div class="notice" role="note">
     <div class="notice-title">${WARNING_ICON}Warning</div>
     <p>Your API key is stored only in this browser's localStorage. On refresh it is sent through this site's stateless Vercel proxy function to OpenCode. The proxy stores nothing and logs nothing. <a href="${REPO_URL}" target="_blank" rel="noopener">Audit the source code on GitHub</a>, including the proxy in <span class="mono">api/usage.js</span>.</p>
   </div>`;
 }
+// PWA addition: API key setup screen (not in the Space).
 function renderSetup(replace){
   $app.innerHTML=`<div class="setup">
     <h1>OpenCode Usage</h1>
@@ -244,6 +258,7 @@ function renderSetup(replace){
   if(rm) rm.onclick=()=>{localStorage.removeItem(LS.key);localStorage.removeItem(LS.snap);state.days=[];state.fetchedAt=null;render();};
   const back=document.getElementById('back'); if(back) back.onclick=render;
 }
+// PWA addition: localStorage snapshot + stateless proxy data layer.
 async function refresh(force){
   const key=localStorage.getItem(LS.key); if(!key||state.refreshing) return;
   if(!force && state.fetchedAt && Date.now()-new Date(state.fetchedAt).getTime()<180000) return;

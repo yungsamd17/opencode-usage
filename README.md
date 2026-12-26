@@ -17,6 +17,15 @@ Live: https://opencode-usage-chi.vercel.app
   OpenCode's usage export blocks direct browser calls (CORS allows only
   `https://opencode.ai`), so the function forwards the request.
 - No accounts, no database, no analytics, no paid wall.
+- UI base: the home/data screen mirrors the Muse OpenCode Usage Space
+  (React/TypeScript) layout, copy, and states. PWA-only additions are
+  layered on top and marked `PWA addition` in `app.js`: API key setup
+  screen, orange API/proxy warning notice, GitHub source links/icon,
+  fan-made non-affiliation note, and the localStorage/proxy data layer.
+  When the Space UI changes, copy its values into `render()`,
+  `dayPanel()`, `modelRow()`, and `styles.css`, then re-check the
+  marked additions. The core meter/graph/models/cap UI is not
+  redesigned away from the Space.
 
 ## Privacy and API key handling
 
