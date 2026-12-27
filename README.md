@@ -24,10 +24,10 @@ Your API key stays in your browser. No accounts, no database, no analytics, no p
 When OpenCode cuts you off, tap **Mark limit reached** to calibrate the cap estimate.
 
 > [!WARNING]
-> Fan-made project, not affiliated with OpenCode or Anomaly Innovations, Inc.
+> **Fan-made project, not affiliated with OpenCode or Anomaly Innovations, Inc.**
 > The daily cap is an estimate calibrated from your own limit marks, not an
-> official OpenCode limit. Your API key stays in your browser storage and is
-> sent on refresh through a stateless proxy that stores and logs nothing.
+> official OpenCode limit. **Your API key stays in your browser storage and is
+> sent on refresh through a stateless proxy that stores and logs nothing.**
 > Full details in [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md).
 
 ## Docs
