@@ -195,8 +195,15 @@ const probe = width => `(() => {
       if (out.length >= 6) break;
     }
   }
+  const hero = document.querySelector('.hero')?.getBoundingClientRect();
+  const reset = document.querySelector('.reset-block')?.getBoundingClientRect();
+  // At 360px and up the Resets block must sit beside the hero, not wrap
+  // below it (the hero "free" suffix spacing once pushed it down).
+  const resetWrapped = iw >= 360 && hero && reset
+    ? !(reset.left >= hero.right - 0.5 && reset.top < hero.bottom && reset.bottom > hero.top)
+    : false;
   return { iw: window.innerWidth, docW: document.documentElement.scrollWidth,
-           bodyW: document.body.scrollWidth, offenders: out };
+           bodyW: document.body.scrollWidth, offenders: out, resetWrapped };
 })()`;
 
 /* ---------- run ---------- */
@@ -216,11 +223,11 @@ try {
         for (const width of widths) {
           await load(scenario, width, theme);
           const r = await evaluate(probe(width));
-          const bad = r.iw !== width || r.docW > width || r.bodyW > width || r.offenders.length;
+          const bad = r.iw !== width || r.docW > width || r.bodyW > width || r.offenders.length || r.resetWrapped;
           if (bad) {
             failures++;
             console.log(`FAIL ${scenario} ${theme} ${width}px: layout viewport ${r.iw}, ` +
-              `doc ${r.docW}, body ${r.bodyW}`);
+              `doc ${r.docW}, body ${r.bodyW}` + (r.resetWrapped ? ', Resets block wrapped below hero' : ''));
             r.offenders.forEach(o => console.log('     ' + o));
           }
         }

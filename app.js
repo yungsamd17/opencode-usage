@@ -124,7 +124,7 @@ function render(){
   </div>
   ${state.error?`<p class="error" role="alert">${esc(state.error)}</p>`:''}
   <div class="hero-row">
-    <div class="hero num">${fmt(today.freeRequests)}${cap?`<span class="cap"> / ~${fmt(cap)}</span> <span class="hero-free">free</span>`:''}</div>
+    <div class="hero num">${fmt(today.freeRequests)}${cap?`<span class="cap">/~${fmt(cap)}</span><span class="hero-free">free</span>`:''}</div>
     <div class="reset-block"><span class="r1">${esc(reset.at)}</span><span class="r2">${esc(reset.in)}</span></div>
   </div>
   ${cap?`<div class="meter ticked" role="progressbar" aria-label="Free requests used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${today.freeRequests} of about ${cap} free requests, ${pct}% used${limitReachedToday?', limit reached today':''}"><i style="width:${pct}%"></i></div>
