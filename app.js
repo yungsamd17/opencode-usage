@@ -100,7 +100,8 @@ function render(){
   const pct=cap?Math.min(100,Math.round(today.freeRequests/cap*100)):null;
   const reset=resetInfo();
   const ms=marks();
-  const latest=ms[ms.length-1];
+  const latest=[...ms].sort((a,b)=>String(a.at||a.day).localeCompare(String(b.at||b.day)))[ms.length-1];
+  const limitReachedToday=!!latest && (latest.day||'')===todayUTC();
   const capBarH=cap?Math.max(4,Math.round(cap/maxV*48)):0;
   $app.innerHTML=`
   <div class="layout">
@@ -128,7 +129,7 @@ function render(){
   </div>
   ${cap?`<div class="limit-row"><span class="muted">Estimated daily limit</span><span class="tabular">~${fmt(cap)} requests/day</span></div>
   <div class="meter"><i style="width:${pct}%"></i></div>
-  <div class="left-row"><span class="left">~${fmt(Math.max(0,cap-today.freeRequests))} left</span><span class="muted">${pct}% used</span></div>`:''}
+  <div class="left-row">${limitReachedToday?'<span class="limit-reached"><i aria-hidden="true"></i>Limit reached today</span>':`<span class="left">~${fmt(Math.max(0,cap-today.freeRequests))} left</span>`}<span class="muted">${pct}% used</span></div>`:''}
   ${today.paidRequests>0?`<div class="paid"><span class="muted">+ <b>${fmt(today.paidRequests)}</b> paid requests · ${fmtCost(today.paidCost)}</span><span>${fmt(today.requests)} all</span></div>`:''}
   <dl class="spec">
     ${cap?'':`<div class="spec-row"><dt>Estimated cap</dt><dd>Not calibrated yet<button class="calibrate-link" id="calibrate">Calibrate</button></dd></div>`}
