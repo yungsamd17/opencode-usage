@@ -1,8 +1,8 @@
-# OpenCode Meter
+# OpenCode Usage
 
 Track free [OpenCode](https://opencode.ai) usage against your estimated daily limit.
 
-**Live: https://opencode-meter.vercel.app**
+**Live: https://oc-usage.vercel.app**
 
 Fan-made project. Not affiliated with OpenCode or Anomaly Innovations, Inc.
 
@@ -17,7 +17,7 @@ Your API key stays in your browser. No accounts, no database, no analytics, no p
 
 ## Quick start
 
-1. Open the [live site](https://opencode-meter.vercel.app).
+1. Open the [live site](https://oc-usage.vercel.app).
 2. In OpenCode Console, create a Custom key with only **Usage: Read** (workspace owner/admin).
 3. Paste the key into the site. It is stored only in your browser.
 

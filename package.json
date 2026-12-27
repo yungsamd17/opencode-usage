@@ -1,0 +1,7 @@
+{
+  "name": "opencode-usage",
+  "private": true,
+  "scripts": {
+    "test": "node --check app.js && node --check api/usage.js && node --check sw.js && node scripts/check-overflow.mjs"
+  }
+}

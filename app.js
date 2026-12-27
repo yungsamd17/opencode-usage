@@ -196,7 +196,7 @@ function dayPanel(d,isToday){
   </dl>
   <div class="bar-label">share of day</div>
   <ul class="panel-models">
-  ${top.map(m=>`<li class="panel-model"><div class="model-row"><span class="model-name">${esc(m.model)}${m.cost>0?` <span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-req">${fmt(m.requests)} req · ${d.requests?Math.round(m.requests/d.requests*100):0}%</span></div><div class="share" role="img" aria-label="${esc(m.model)} share of day ${d.requests?Math.round(m.requests/d.requests*100):0}%"><i style="width:${d.requests?Math.round(m.requests/d.requests*100):0}%"></i></div></li>`).join('')}
+  ${top.map(m=>`<li class="panel-model"><div class="model-row"><span class="model-name"><span class="model-name-text">${esc(m.model)}</span>${m.cost>0?`<span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-req">${fmt(m.requests)} req · ${d.requests?Math.round(m.requests/d.requests*100):0}%</span></div><div class="share" role="img" aria-label="${esc(m.model)} share of day ${d.requests?Math.round(m.requests/d.requests*100):0}%"><i style="width:${d.requests?Math.round(m.requests/d.requests*100):0}%"></i></div></li>`).join('')}
   ${d.models.length>3?`<li class="more-models">+${d.models.length-3} more models</li>`:''}
   </ul>
   ${d.paidRequests>0?`<div class="panel-paid">Paid ${fmtCost(d.paidCost)} · ${fmt(d.paidRequests)} req</div>`:''}
@@ -216,7 +216,7 @@ function markBars(ms){
 function modelRow(m,total,count){
   const share=total?Math.round(m.requests/total*100):0;
   return `<li><div class="model-row">
-    <span class="model-left"><span class="model-name">${esc(m.model)}${m.cost>0?` <span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-sub">${m.cost>0?'Paid':'Free'}</span></span>
+    <span class="model-left"><span class="model-name"><span class="model-name-text">${esc(m.model)}</span>${m.cost>0?`<span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-sub">${m.cost>0?'Paid':'Free'}</span></span>
     <span class="model-right"><span class="req">${fmt(m.requests)} req</span><span class="tok">${fmtK(m.input+m.output)} · ${share}%</span></span>
   </div>${count>1?`<div class="share" aria-hidden="true"><i style="width:${share}%"></i></div>`:''}</li>`;
 }

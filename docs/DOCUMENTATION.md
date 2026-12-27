@@ -1,4 +1,4 @@
-# OpenCode Meter documentation
+# OpenCode Usage documentation
 
 Track free [OpenCode](https://opencode.ai) requests against your estimated
 daily limit, calibrated from your own limit marks (recency-weighted, 7-day
@@ -7,7 +7,7 @@ hero and is hidden at zero.
 
 Fan-made project. Not affiliated with OpenCode or Anomaly Innovations, Inc.
 
-Live: https://opencode-meter.vercel.app
+Live: https://oc-usage.vercel.app
 
 ## Contents
 
@@ -191,6 +191,17 @@ Notes for a fork:
   `app.js`, `api/usage.js` directly.
 - Syntax-check with `node --check app.js`, `node --check api/usage.js`,
   `node --check sw.js`.
+- Before pushing UI changes, run `npm test`. It syntax-checks, then runs
+  `scripts/check-overflow.mjs`: headless Chrome renders the app at
+  320/360/390/412/430px in dark and light with worst-case fixtures
+  (calibrated limit-reached, uncalibrated, long model names with all
+  7 days high, setup screen) and fails on any horizontal overflow.
+  It asserts against the requested width because mobile Chrome expands
+  the layout viewport to fit too-wide content, which hides clipping
+  from a plain scrollWidth check. Needs a Chrome/Chromium binary
+  (found via `$CHROME_BIN`, the Playwright cache, or PATH); no npm
+  dependencies. Fixture screenshot:
+  `node scripts/check-overflow.mjs --screenshot=out.png --width=412 --theme=dark --scenario=limit`.
 - Keep PWA-only code marked `PWA addition` in `app.js` (see
   [Space UI base and PWA additions](#space-ui-base-and-pwa-additions)).
 - Never commit secrets: no API keys, tokens, or `.env` files. The app
