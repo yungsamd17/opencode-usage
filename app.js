@@ -118,16 +118,16 @@ function render(){
       <div class="date-label">${esc(dateLabelUTC(todayUTC()))}</div></div>
     <div class="refresh-cluster">
       <button id="refresh" ${state.refreshing?'disabled':''}>${REFRESH_ICON}${state.refreshing?'Refreshing…':'Refresh'}</button>
-      <div class="updated" title="${state.fetchedAt?esc(new Date(state.fetchedAt).toLocaleString()):''}">${esc(state.refreshing?'Refreshing…':updatedLabel())}</div>
+      <div class="updated" aria-live="polite" title="${state.fetchedAt?esc(new Date(state.fetchedAt).toLocaleString()):''}">${esc(state.refreshing?'Refreshing…':updatedLabel())}</div>
     </div>
   </div>
-  ${state.error?`<p class="error">${esc(state.error)}</p>`:''}
+  ${state.error?`<p class="error" role="alert">${esc(state.error)}</p>`:''}
   <div class="hero-label">Free requests</div>
   <div class="hero-row">
     <div class="hero num">${fmt(today.freeRequests)}${cap?`<span class="cap"> / ~${fmt(cap)}</span>`:''}</div>
     <div class="reset-block"><span class="r1">${esc(reset.at)}</span><span class="r2">${esc(reset.in)}</span></div>
   </div>
-  ${cap?`<div class="meter"><i style="width:${pct}%"></i></div>
+  ${cap?`<div class="meter" role="progressbar" aria-label="Free requests used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${today.freeRequests} of about ${cap} free requests, ${pct}% used${limitReachedToday?', limit reached today':''}"><i style="width:${pct}%"></i></div>
   <div class="left-row">${limitReachedToday?'<span class="limit-reached"><i aria-hidden="true"></i>Limit reached today</span>':`<span class="left">~${fmt(Math.max(0,cap-today.freeRequests))} left</span>`}<span class="muted">${pct}% used</span></div>`:''}
   ${today.paidRequests>0?`<div class="paid"><span class="muted">+ <b>${fmt(today.paidRequests)}</b> paid · ${fmtCost(today.paidCost)}</span><span>${fmt(today.requests)} all</span></div>`:''}
   <dl class="spec">
@@ -138,10 +138,10 @@ function render(){
 
   <section id="week"><h2><span class="marker">[1]</span> Last 7 days</h2>
     <div class="chart-wrap">
-      ${cap?`<div class="capline" style="top:${34+64-capBarH}px"></div>`:''}
+      ${cap?`<div class="capline" aria-hidden="true" style="top:${34+64-capBarH}px"></div>`:''}
       <div class="chart">
       ${days.map(d=>{const v=dayData(d).freeRequests;const h=v?Math.max(4,Math.round(v/maxV*64)):2;
-        return `<button class="col ${v?'':'zero'} ${d===sel?'sel':''} ${d===todayUTC()?'today-col':''}" data-day="${d}" aria-label="${d}: ${v} free requests"><span class="v">${v||''}</span><span class="track"><span class="b" style="height:${h}px"></span></span><span class="dow">${'SMTWTFS'[new Date(d+'T00:00:00Z').getUTCDay()]}</span></button>`;}).join('')}
+        return `<button class="col ${v?'':'zero'} ${d===sel?'sel':''} ${d===todayUTC()?'today-col':''}" data-day="${d}" aria-pressed="${d===sel}" aria-label="${dateLabelUTC(d)}: ${v} free requests${d===todayUTC()?', today':''}"><span class="v">${v||''}</span><span class="track"><span class="b" style="height:${h}px"></span></span><span class="dow">${'SMTWTFS'[new Date(d+'T00:00:00Z').getUTCDay()]}</span></button>`;}).join('')}
       </div>
     </div>
     <div class="panel">${dayPanel(selDay, sel===todayUTC())}</div>
@@ -176,7 +176,7 @@ function render(){
   document.getElementById('mark').onclick=markLimit;
   const clear=document.getElementById('clear'); if(clear) clear.onclick=()=>{localStorage.removeItem(LS.marks);state.confirmMark=false;render();};
   const cal=document.getElementById('calibrate');
-  if(cal) cal.onclick=()=>document.getElementById('cap').scrollIntoView({behavior:'smooth'});
+  if(cal) cal.onclick=()=>document.getElementById('cap').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   document.getElementById('settings').onclick=()=>renderSetup(true);
 }
 function modelSub(m){
@@ -206,7 +206,7 @@ function modelRow(m,total,count){
   return `<li><div class="model-row">
     <span class="model-left"><span class="model-name">${esc(m.model)}</span><span class="model-sub">${modelSub(m)}</span></span>
     <span class="model-right"><span class="req">${fmt(m.requests)} req</span><span class="tok">${fmtK(m.input+m.output)}</span></span>
-  </div>${count>1?`<div class="share"><i style="width:${share}%"></i></div>`:''}</li>`;
+  </div>${count>1?`<div class="share" aria-hidden="true"><i style="width:${share}%"></i></div>`:''}</li>`;
 }
 function markLimit(){
   const today=dayData(todayUTC());
@@ -239,8 +239,9 @@ function renderSetup(replace){
     <h1>OpenCode Usage</h1>
     <p class="muted">Custom key, <strong>Usage: Read</strong> only (owner/admin): <a href="https://opencode.ai/console" target="_blank" rel="noopener">OpenCode Console</a>. Paste it here.</p>
     ${keyNotice()}
-    ${state.error?`<p class="error">${esc(state.error)}</p>`:''}
-    <input type="password" id="key" placeholder="API key" autocomplete="off" aria-label="OpenCode API key">
+    ${state.error?`<p class="error" role="alert">${esc(state.error)}</p>`:''}
+    <label for="key">API key</label>
+    <input type="password" id="key" placeholder="Paste key" autocomplete="off">
     <div class="actions"><button id="save" class="primary">${replace?'Replace key':'Save'}</button>
     ${replace?'<button id="remove">Remove key</button><button id="back">Back</button>':''}</div>
     <footer>Fan-made project. Not affiliated with OpenCode or Anomaly Innovations, Inc. · ${githubLink()}</footer>
