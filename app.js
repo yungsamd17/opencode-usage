@@ -96,18 +96,19 @@ function render(){
   const sel=state.selected||todayUTC();
   const selDay=dayData(sel);
   const days=last7();
-  const maxV=Math.max(cap||0,...days.map(d=>dayData(d).freeRequests),1);
+  const maxV=Math.max(cap||0,...days.map(d=>dayData(d).freeRequests),1)*1.08; // Space: 8% headroom
+  const weekFree=days.reduce((a,d)=>a+dayData(d).freeRequests,0);
   const pct=cap?Math.min(100,Math.round(today.freeRequests/cap*100)):null;
   const reset=resetInfo();
   const ms=marks();
   const latest=[...ms].sort((a,b)=>String(a.at||a.day).localeCompare(String(b.at||b.day)))[ms.length-1];
   const limitReachedToday=!!latest && (latest.day||'')===todayUTC();
-  const capBarH=cap?Math.max(4,Math.round(cap/maxV*64)):0;
+  const capBarH=cap?Math.round(cap/maxV*76):0;
   $app.innerHTML=`
   <div class="layout">
   <nav class="rail" aria-label="Sections">
     <a href="#today"><span class="marker">[0]</span> Today</a>
-    <a href="#week"><span class="marker">[1]</span> Last 7 days</a>
+    <a href="#week"><span class="marker">[1]</span> 7 days</a>
     <a href="#models"><span class="marker">[2]</span> Models today</a>
     <a href="#cap"><span class="marker">[3]</span> Estimated cap</a>
   </nav>
@@ -115,33 +116,31 @@ function render(){
   <div class="today" id="today">
   <div class="head">
     <div class="head-left"><h1><span class="marker">[0]</span> Today</h1>
-      <div class="date-label">${esc(dateLabelUTC(todayUTC()))}</div></div>
+      <div class="date-label">${esc(dateLabelUTC(todayUTC()))} · UTC day</div></div>
     <div class="refresh-cluster">
       <button id="refresh" ${state.refreshing?'disabled':''}>${REFRESH_ICON}${state.refreshing?'Refreshing…':'Refresh'}</button>
       <div class="updated" aria-live="polite" title="${state.fetchedAt?esc(new Date(state.fetchedAt).toLocaleString()):''}">${esc(state.refreshing?'Refreshing…':updatedLabel())}</div>
     </div>
   </div>
   ${state.error?`<p class="error" role="alert">${esc(state.error)}</p>`:''}
-  <div class="hero-label">Free requests</div>
   <div class="hero-row">
-    <div class="hero num">${fmt(today.freeRequests)}${cap?`<span class="cap"> / ~${fmt(cap)}</span>`:''}</div>
+    <div class="hero num">${fmt(today.freeRequests)}${cap?`<span class="cap"> / ~${fmt(cap)}</span> <span class="hero-free">free</span>`:''}</div>
     <div class="reset-block"><span class="r1">${esc(reset.at)}</span><span class="r2">${esc(reset.in)}</span></div>
   </div>
-  ${cap?`<div class="meter" role="progressbar" aria-label="Free requests used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${today.freeRequests} of about ${cap} free requests, ${pct}% used${limitReachedToday?', limit reached today':''}"><i style="width:${pct}%"></i></div>
-  <div class="left-row">${limitReachedToday?'<span class="limit-reached"><i aria-hidden="true"></i>Limit reached today</span>':`<span class="left">~${fmt(Math.max(0,cap-today.freeRequests))} left</span>`}<span class="muted">${pct}% used</span></div>`:''}
-  ${today.paidRequests>0?`<div class="paid"><span class="muted">+ <b>${fmt(today.paidRequests)}</b> paid · ${fmtCost(today.paidCost)}</span><span>${fmt(today.requests)} all</span></div>`:''}
-  <dl class="spec">
-    ${cap?'':`<div class="spec-row"><dt>Estimated cap</dt><dd>Not set yet<button class="calibrate-link" id="calibrate">Calibrate</button></dd></div>`}
-    <div class="spec-row"><dt>Free tokens</dt><dd>${fmtK(today.freeInput+today.freeOutput)}</dd></div>
-  </dl>
+  ${cap?`<div class="meter ticked" role="progressbar" aria-label="Free requests used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${today.freeRequests} of about ${cap} free requests, ${pct}% used${limitReachedToday?', limit reached today':''}"><i style="width:${pct}%"></i></div>
+  <div class="left-row">${limitReachedToday?'<span class="limit-reached">Limit reached today</span>':`<span class="left">~${fmt(Math.max(0,cap-today.freeRequests))} left</span>`}<span class="muted">${pct}%</span></div>`:''}
+  ${today.paidRequests>0?`<div class="paid"><span class="muted">+ ${fmt(today.paidRequests)} paid · ${fmtCost(today.paidCost)}</span><span>${fmt(today.requests)} total</span></div>`:''}
+  ${cap?'':`<dl class="spec"><div class="spec-row"><dt>Estimated cap</dt><dd>Not set yet<button class="calibrate-link" id="calibrate">Calibrate</button></dd></div></dl>`}
+  <div class="tokens-row"><span>Tokens <b>${fmtK(today.freeInput+today.freeOutput)}</b></span><span class="muted">in ${fmtK(today.freeInput)} · out ${fmtK(today.freeOutput)}</span></div>
+  <div class="token-bar" aria-hidden="true"><i style="width:${today.freeInput+today.freeOutput?Math.round(today.freeInput/(today.freeInput+today.freeOutput)*100):0}%"></i></div>
   </div>
 
-  <section id="week"><div class="section-head"><h2><span class="marker">[1]</span> Last 7 days</h2>${cap?`<span class="cap-legend"><i aria-hidden="true"></i>cap ~${fmt(cap)}</span>`:''}</div>
+  <section id="week"><div class="section-head"><h2><span class="marker">[1]</span> 7 days</h2><span class="week-note">${fmt(weekFree)} free${cap?` · cap ~${fmt(cap)}`:''}</span></div>
     <div class="chart-wrap">
-      ${cap?`<div class="capline" aria-hidden="true" style="top:${34+64-capBarH}px"></div>`:''}
+      ${cap?`<div class="capline" aria-hidden="true" style="top:${34+76-capBarH}px"></div>`:''}
       <div class="chart">
-      ${days.map(d=>{const v=dayData(d).freeRequests;const h=v?Math.max(4,Math.round(v/maxV*64)):2;
-        return `<button class="col ${v?'':'zero'} ${d===sel?'sel':''} ${d===todayUTC()?'today-col':''}" data-day="${d}" aria-pressed="${d===sel}" aria-label="${dateLabelUTC(d)}: ${v} free requests${d===todayUTC()?', today':''}"><span class="v">${v||''}</span><span class="track"><span class="b" style="height:${h}px"></span></span><span class="dow">${'SMTWTFS'[new Date(d+'T00:00:00Z').getUTCDay()]}</span></button>`;}).join('')}
+      ${days.map(d=>{const v=dayData(d).freeRequests;const h=v?Math.max(4,Math.round(v/maxV*76)):2;
+        return `<button class="col ${v?'':'zero'} ${d===sel?'sel':''} ${d===todayUTC()?'today-col':''}" data-day="${d}" aria-pressed="${d===sel}" aria-label="${dateLabelUTC(d)}: ${v} free requests${d===todayUTC()?', today':''}"><span class="v">${v}</span><span class="track"><span class="b" style="height:${h}px"></span></span><span class="dow">${'SMTWTFS'[new Date(d+'T00:00:00Z').getUTCDay()]}</span></button>`;}).join('')}
       </div>
     </div>
     <div class="panel">${dayPanel(selDay, sel===todayUTC())}</div>
@@ -157,7 +156,7 @@ function render(){
       <div class="spec-row"><dt>Cap</dt><dd>~${fmt(cap)}/day</dd></div>
       <div class="spec-row"><dt>Marks</dt><dd>${ms.length}</dd></div>
       <div class="spec-row"><dt>Latest</dt><dd>${esc(dateLabelUTC(latest.day||todayUTC()))} · ${fmt(latest.freeRequests)}</dd></div>
-    </dl>`
+    </dl>${markBars(ms)}`
     :`<p class="explainer" style="margin-top:12px">No cap yet. Mark it when OpenCode cuts you off.</p>`}
     <div class="actions">
       <button id="mark" class="${cap?'':'primary'}">${state.confirmMark?`Mark at ${fmt(today.freeRequests)}?`:'Mark limit reached'}</button>
@@ -191,21 +190,32 @@ function dayPanel(d,isToday){
   const top=d.models.slice(0,3);
   return head+`
   <dl class="stats">
-    <div><dt>Input</dt><dd>${fmt(d.freeInput)}</dd></div>
-    <div><dt>Output</dt><dd>${fmt(d.freeOutput)}</dd></div>
-    <div><dt>Cache</dt><dd>${fmt(d.freeCache??d.cache)}</dd></div>
+    <div><dt>In</dt><dd>${fmtK(d.freeInput)}</dd></div>
+    <div><dt>Out</dt><dd>${fmtK(d.freeOutput)}</dd></div>
+    <div><dt>Cache</dt><dd>${fmtK(d.freeCache??d.cache)}</dd></div>
   </dl>
   <ul class="panel-models">
-  ${top.map(m=>`<li><span class="model-left"><span class="model-name">${esc(m.model)}</span><span class="model-sub">${modelSub(m)}</span></span><span class="model-req">${fmt(m.requests)} req</span></li>`).join('')}
+  ${top.map(m=>`<li class="panel-model"><div class="model-row"><span class="model-name">${esc(m.model)}${m.cost>0?` <span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-req">${fmt(m.requests)} req</span></div><div class="share" aria-hidden="true"><i style="width:${d.requests?Math.round(m.requests/d.requests*100):0}%"></i></div></li>`).join('')}
   ${d.models.length>3?`<li class="more-models">+${d.models.length-3} more models</li>`:''}
   </ul>
+  ${d.paidRequests>0?`<div class="panel-paid">Paid ${fmtCost(d.paidCost)} · ${fmt(d.paidRequests)} req</div>`:''}
 `;
+}
+function markBars(ms){
+  if(ms.length<2) return '';
+  const now=Date.now();
+  const rows=[...ms].sort((a,b)=>String(b.at||b.day).localeCompare(String(a.at||a.day))).map(m=>{
+    const age=Math.max(0,(now-new Date(m.at||m.day).getTime())/86400000);
+    return {...m,w:Math.pow(0.5,age/7)};
+  });
+  const max=Math.max(...rows.map(r=>r.w),0.0001);
+  return `<ul class="mark-bars" aria-label="Calibration marks by weight">${rows.map(r=>`<li><span class="mark-date">${esc(dateLabelUTC(r.day||todayUTC()))}</span><span class="share"><i style="width:${Math.round(r.w/max*100)}%"></i></span><span class="mark-val">${fmt(r.freeRequests)}</span></li>`).join('')}</ul>`;
 }
 function modelRow(m,total,count){
   const share=total?Math.round(m.requests/total*100):0;
   return `<li><div class="model-row">
-    <span class="model-left"><span class="model-name">${esc(m.model)}</span><span class="model-sub">${modelSub(m)}</span></span>
-    <span class="model-right"><span class="req">${fmt(m.requests)} req</span><span class="tok">${fmtK(m.input+m.output)}</span></span>
+    <span class="model-left"><span class="model-name">${esc(m.model)}${m.cost>0?` <span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-sub">${m.cost>0?'Paid':'Free'}</span></span>
+    <span class="model-right"><span class="req">${fmt(m.requests)} req</span><span class="tok">${fmtK(m.input+m.output)} · ${share}%</span></span>
   </div>${count>1?`<div class="share" aria-hidden="true"><i style="width:${share}%"></i></div>`:''}</li>`;
 }
 function markLimit(){
@@ -276,4 +286,13 @@ function loadSnapshot(){
 loadSnapshot(); render(); refresh(false);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refresh(false); });
 setInterval(()=>{ if(localStorage.getItem(LS.key)) render(); },60000);
-if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  let swReloaded=false; const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(swReloaded||!hadController) return; swReloaded=true; location.reload();
+  });
+  navigator.serviceWorker.register('/sw.js').then(reg=>{
+    reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) reg.update().catch(()=>{}); });
+  }).catch(()=>{});
+}
