@@ -102,7 +102,7 @@ function render(){
   const ms=marks();
   const latest=[...ms].sort((a,b)=>String(a.at||a.day).localeCompare(String(b.at||b.day)))[ms.length-1];
   const limitReachedToday=!!latest && (latest.day||'')===todayUTC();
-  const capBarH=cap?Math.max(4,Math.round(cap/maxV*48)):0;
+  const capBarH=cap?Math.max(4,Math.round(cap/maxV*64)):0;
   $app.innerHTML=`
   <div class="layout">
   <nav class="rail" aria-label="Sections">
@@ -115,7 +115,7 @@ function render(){
   <div class="today" id="today">
   <div class="head">
     <div class="head-left"><h1><span class="marker">[0]</span> Today</h1>
-      <div class="date-label">${esc(dateLabelUTC(todayUTC()))} · UTC day</div></div>
+      <div class="date-label">${esc(dateLabelUTC(todayUTC()))}</div></div>
     <div class="refresh-cluster">
       <button id="refresh" ${state.refreshing?'disabled':''}>${REFRESH_ICON}${state.refreshing?'Refreshing…':'Refresh'}</button>
       <div class="updated" title="${state.fetchedAt?esc(new Date(state.fetchedAt).toLocaleString()):''}">${esc(state.refreshing?'Refreshing…':updatedLabel())}</div>
@@ -127,51 +127,47 @@ function render(){
     <div class="hero num">${fmt(today.freeRequests)}${cap?`<span class="cap"> / ~${fmt(cap)}</span>`:''}</div>
     <div class="reset-block"><span class="r1">${esc(reset.at)}</span><span class="r2">${esc(reset.in)}</span></div>
   </div>
-  ${cap?`<div class="limit-row"><span class="muted">Estimated daily limit</span><span class="tabular">~${fmt(cap)} requests/day</span></div>
-  <div class="meter"><i style="width:${pct}%"></i></div>
+  ${cap?`<div class="meter"><i style="width:${pct}%"></i></div>
   <div class="left-row">${limitReachedToday?'<span class="limit-reached"><i aria-hidden="true"></i>Limit reached today</span>':`<span class="left">~${fmt(Math.max(0,cap-today.freeRequests))} left</span>`}<span class="muted">${pct}% used</span></div>`:''}
-  ${today.paidRequests>0?`<div class="paid"><span class="muted">+ <b>${fmt(today.paidRequests)}</b> paid requests · ${fmtCost(today.paidCost)}</span><span>${fmt(today.requests)} all</span></div>`:''}
+  ${today.paidRequests>0?`<div class="paid"><span class="muted">+ <b>${fmt(today.paidRequests)}</b> paid · ${fmtCost(today.paidCost)}</span><span>${fmt(today.requests)} all</span></div>`:''}
   <dl class="spec">
-    ${cap?'':`<div class="spec-row"><dt>Estimated cap</dt><dd>Not calibrated yet<button class="calibrate-link" id="calibrate">Calibrate</button></dd></div>`}
+    ${cap?'':`<div class="spec-row"><dt>Estimated cap</dt><dd>Not set yet<button class="calibrate-link" id="calibrate">Calibrate</button></dd></div>`}
     <div class="spec-row"><dt>Free tokens</dt><dd>${fmtK(today.freeInput+today.freeOutput)}</dd></div>
   </dl>
   </div>
 
-  <section id="week"><div class="section-head"><h2><span class="marker">[1]</span> Last 7 days</h2><span class="section-note">UTC days</span></div>
+  <section id="week"><h2><span class="marker">[1]</span> Last 7 days</h2>
     <div class="chart-wrap">
-      ${cap?`<div class="capline" style="top:${34+48-capBarH}px"></div>`:''}
+      ${cap?`<div class="capline" style="top:${34+64-capBarH}px"></div>`:''}
       <div class="chart">
-      ${days.map(d=>{const v=dayData(d).freeRequests;const h=v?Math.max(4,Math.round(v/maxV*48)):2;
+      ${days.map(d=>{const v=dayData(d).freeRequests;const h=v?Math.max(4,Math.round(v/maxV*64)):2;
         return `<button class="col ${v?'':'zero'} ${d===sel?'sel':''} ${d===todayUTC()?'today-col':''}" data-day="${d}" aria-label="${d}: ${v} free requests"><span class="v">${v||''}</span><span class="track"><span class="b" style="height:${h}px"></span></span><span class="dow">${'SMTWTFS'[new Date(d+'T00:00:00Z').getUTCDay()]}</span></button>`;}).join('')}
       </div>
     </div>
-    <p class="hint">Tap a day for its numbers.${cap?` Dashed line: estimated cap, ~${fmt(cap)}/day.`:''}</p>
     <div class="panel">${dayPanel(selDay, sel===todayUTC())}</div>
   </section>
 
   <section id="models"><h2><span class="marker">[2]</span> Models today</h2>
     ${today.models.length?`<ul class="models">${today.models.map(m=>modelRow(m,today.requests,today.models.length)).join('')}</ul>`
-      :'<p class="muted" style="margin-top:12px;font-size:14px">No models used today yet.</p>'}
+      :'<p class="muted" style="margin-top:12px;font-size:14px">None yet.</p>'}
   </section>
 
   <section id="cap"><h2><span class="marker">[3]</span> Estimated cap</h2>
     ${cap?`<dl class="spec cap-spec">
-      <div class="spec-row"><dt>Estimated cap</dt><dd>~${fmt(cap)} requests/day</dd></div>
-      <div class="spec-row"><dt>Based on</dt><dd>${ms.length} limit mark${ms.length===1?'':'s'}</dd></div>
-      <div class="spec-row"><dt>Latest mark</dt><dd>${esc(dateLabelUTC(latest.day||todayUTC()))} at ${fmt(latest.freeRequests)}</dd></div>
-    </dl>
-    <p class="explainer">Recent marks count more. A mark's weight halves every 7 days, so the estimate follows the current limit if OpenCode changes it. OpenCode does not publish the exact cap.</p>
-    ${ms.length>1?`<ul class="history">${[...ms].reverse().map(m=>`<li><span>${esc(dateLabelUTC(m.day||todayUTC()))}</span><span>${fmt(m.freeRequests)} free requests</span></li>`).join('')}</ul>`:''}`
-    :`<p class="explainer" style="margin-top:12px">OpenCode doesn't publish the free cap. When it cuts you off, mark it here and today becomes the estimate.</p>`}
+      <div class="spec-row"><dt>Cap</dt><dd>~${fmt(cap)}/day</dd></div>
+      <div class="spec-row"><dt>Marks</dt><dd>${ms.length}</dd></div>
+      <div class="spec-row"><dt>Latest</dt><dd>${esc(dateLabelUTC(latest.day||todayUTC()))} · ${fmt(latest.freeRequests)}</dd></div>
+    </dl>`
+    :`<p class="explainer" style="margin-top:12px">No cap yet. Mark it when OpenCode cuts you off.</p>`}
     <div class="actions">
-      <button id="mark" class="${cap?'':'primary'}">${state.confirmMark?`Tap again to mark the limit at ${fmt(today.freeRequests)}`:'Mark limit reached'}</button>
+      <button id="mark" class="${cap?'':'primary'}">${state.confirmMark?`Mark at ${fmt(today.freeRequests)}?`:'Mark limit reached'}</button>
       ${cap?'<button id="clear">Clear calibration</button>':''}
     </div>
   </section>
   <footer>
-    <div class="key-note">${WARNING_ICON_SMALL}<span>Your API key is stored only in this browser's localStorage and sent through this site's stateless Vercel proxy to OpenCode. The proxy stores nothing and logs nothing. <a href="${REPO_URL}" target="_blank" rel="noopener">Audit the source code on GitHub</a>, including the proxy in <span class="mono">api/usage.js</span>.</span></div>
+    <div class="key-note">${WARNING_ICON_SMALL}<span>Key stays in this browser (localStorage), sent via stateless Vercel proxy to OpenCode. Proxy stores/logs nothing. <a href="${REPO_URL}" target="_blank" rel="noopener">Audit source</a> (<span class="mono">api/usage.js</span>).</span></div>
     <div style="margin-top:10px">Fan-made project. Not affiliated with OpenCode or Anomaly.<br>
-    Key and calibration stay in this browser. <button class="linkbtn" id="settings">Replace or remove API key</button> · ${githubLink()}</div>
+    <button class="linkbtn" id="settings">Replace/remove key</button> · ${githubLink()}</div>
   </footer>
   </div>
   </div>`;
@@ -185,36 +181,36 @@ function render(){
 }
 function modelSub(m){
   return m.cost>0
-    ? `<span class="paid-word">Paid</span> · ${esc(m.provider)} · ${fmtCost(m.cost)}`
-    : `Free · ${esc(m.provider)}`;
+    ? `<span class="paid-word">Paid</span> · ${fmtCost(m.cost)}`
+    : 'Free';
 }
 function dayPanel(d,isToday){
   const label=dateLabelUTC(d.day);
-  const head=`<div class="panel-head"><span class="panel-date">${esc(label)}${isToday?'<span class="dim"> · today</span>':''}</span><span class="panel-free"><b>${fmt(d.freeRequests)}</b> <span class="dim">free requests</span></span></div>`;
-  if(!d.requests) return head+`<p class="muted" style="margin:8px 0 0;font-size:14px">No usage recorded this day.</p>`;
+  const head=`<div class="panel-head"><span class="panel-date">${esc(label)}${isToday?'<span class="dim"> · today</span>':''}</span><span class="panel-free"><b>${fmt(d.freeRequests)}</b> <span class="dim">free</span></span></div>`;
+  if(!d.requests) return head+`<p class="muted" style="margin:8px 0 0;font-size:14px">No usage.</p>`;
   const top=d.models.slice(0,3);
   return head+`
   <dl class="stats">
     <div><dt>Input</dt><dd>${fmt(d.freeInput)}</dd></div>
     <div><dt>Output</dt><dd>${fmt(d.freeOutput)}</dd></div>
-    <div><dt>Cache read</dt><dd>${fmt(d.freeCache??d.cache)}</dd></div>
+    <div><dt>Cache</dt><dd>${fmt(d.freeCache??d.cache)}</dd></div>
   </dl>
   <ul class="panel-models">
   ${top.map(m=>`<li><span class="model-left"><span class="model-name">${esc(m.model)}</span><span class="model-sub">${modelSub(m)}</span></span><span class="model-req">${fmt(m.requests)} req</span></li>`).join('')}
   ${d.models.length>3?`<li class="more-models">+${d.models.length-3} more models</li>`:''}
   </ul>
-  ${d.paidRequests>0?`<div class="panel-paid">Paid ${fmtCost(d.paidCost)} · ${fmt(d.paidRequests)} requests</div>`:''}`;
+`;
 }
 function modelRow(m,total,count){
   const share=total?Math.round(m.requests/total*100):0;
   return `<li><div class="model-row">
     <span class="model-left"><span class="model-name">${esc(m.model)}</span><span class="model-sub">${modelSub(m)}</span></span>
-    <span class="model-right"><span class="req">${fmt(m.requests)} req</span><span class="tok">${fmtK(m.input+m.output)} tokens</span></span>
+    <span class="model-right"><span class="req">${fmt(m.requests)} req</span><span class="tok">${fmtK(m.input+m.output)}</span></span>
   </div>${count>1?`<div class="share"><i style="width:${share}%"></i></div>`:''}</li>`;
 }
 function markLimit(){
   const today=dayData(todayUTC());
-  if(!today.freeRequests){ state.error='No free usage recorded today yet.'; render(); return; }
+  if(!today.freeRequests){ state.error='No free usage today yet.'; render(); return; }
   if(!state.confirmMark){ state.confirmMark=true; render(); return; }
   state.confirmMark=false;
   const ms=marks(); ms.push({at:new Date().toISOString(),day:todayUTC(),freeRequests:today.freeRequests,
@@ -234,19 +230,18 @@ function githubLink(){
 function keyNotice(){
   return `<div class="notice" role="note">
     <div class="notice-title">${WARNING_ICON}Warning</div>
-    <p>Your API key is stored only in this browser's localStorage. On refresh it is sent through this site's stateless Vercel proxy function to OpenCode. The proxy stores nothing and logs nothing. <a href="${REPO_URL}" target="_blank" rel="noopener">Audit the source code on GitHub</a>, including the proxy in <span class="mono">api/usage.js</span>.</p>
+    <p>Key stays in this browser (localStorage), sent on refresh via stateless Vercel proxy to OpenCode. Proxy stores/logs nothing. <a href="${REPO_URL}" target="_blank" rel="noopener">Audit source</a> (<span class="mono">api/usage.js</span>).</p>
   </div>`;
 }
 // PWA addition: API key setup screen (not in the Space).
 function renderSetup(replace){
   $app.innerHTML=`<div class="setup">
     <h1>OpenCode Usage</h1>
-    <p>Track free OpenCode requests against your estimated daily limit.</p>
-    <p class="muted">Create a Custom API key in the <a href="https://opencode.ai/console" target="_blank" rel="noopener">OpenCode Console</a> with only <strong>Usage: Read</strong> (workspace owner/admin), then paste it here.</p>
+    <p class="muted">Custom key, <strong>Usage: Read</strong> only (owner/admin): <a href="https://opencode.ai/console" target="_blank" rel="noopener">OpenCode Console</a>. Paste it here.</p>
     ${keyNotice()}
     ${state.error?`<p class="error">${esc(state.error)}</p>`:''}
     <input type="password" id="key" placeholder="API key" autocomplete="off" aria-label="OpenCode API key">
-    <div class="actions"><button id="save" class="primary">${replace?'Replace key':'Save and load usage'}</button>
+    <div class="actions"><button id="save" class="primary">${replace?'Replace key':'Save'}</button>
     ${replace?'<button id="remove">Remove key</button><button id="back">Back</button>':''}</div>
     <footer>Fan-made project. Not affiliated with OpenCode or Anomaly. · ${githubLink()}</footer>
   </div>`;
