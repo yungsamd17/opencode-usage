@@ -63,10 +63,12 @@ dl.spec{margin:16px 0 0}
 .spec-row dd{margin:0;text-align:right;font-family:var(--mono);font-size:14px;line-height:20px}
 .calibrate-link{margin-left:10px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;background:none;border:0;
   padding:10px 4px;min-height:40px;font:inherit;color:var(--ink)}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.cap-legend{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--dim);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cap-legend i{width:18px;border-top:1px dashed var(--dim);flex:none}
 .chart-wrap{position:relative;margin-top:16px}
 .chart{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .capline{position:absolute;left:0;right:0;border-top:1px dashed var(--dim);pointer-events:none;z-index:1}
-.capline span{position:absolute;left:0;top:-16px;font-size:11px;line-height:12px;color:var(--dim);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .col{min-height:120px;display:flex;flex-direction:column;align-items:center;
   background:none;color:var(--ink);padding:10px 4px 8px;border-radius:4px;font-weight:400}
 .col:hover,.col.sel{background:var(--surface)}
