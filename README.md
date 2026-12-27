@@ -5,7 +5,7 @@ daily limit, calibrated from your own limit marks (recency-weighted, 7-day
 half-life). Paid usage shows as a smaller secondary counter below the free
 hero and is hidden at zero.
 
-Fan-made project. Not affiliated with OpenCode or Anomaly.
+Fan-made project. Not affiliated with OpenCode or Anomaly Innovations, Inc.
 
 Live: https://opencode-meter.vercel.app
 

@@ -166,7 +166,7 @@ function render(){
   </section>
   <footer>
     <div class="key-note">${WARNING_ICON_SMALL}<span>Key stays in this browser (localStorage), sent via stateless Vercel proxy to OpenCode. Proxy stores/logs nothing. <a href="${REPO_URL}" target="_blank" rel="noopener">Audit source</a> (<span class="mono">api/usage.js</span>).</span></div>
-    <div style="margin-top:10px">Fan-made project. Not affiliated with OpenCode or Anomaly.<br>
+    <div style="margin-top:10px">Fan-made project. Not affiliated with OpenCode or Anomaly Innovations, Inc.<br>
     <button class="linkbtn" id="settings">Replace/remove key</button> · ${githubLink()}</div>
   </footer>
   </div>
@@ -243,7 +243,7 @@ function renderSetup(replace){
     <input type="password" id="key" placeholder="API key" autocomplete="off" aria-label="OpenCode API key">
     <div class="actions"><button id="save" class="primary">${replace?'Replace key':'Save'}</button>
     ${replace?'<button id="remove">Remove key</button><button id="back">Back</button>':''}</div>
-    <footer>Fan-made project. Not affiliated with OpenCode or Anomaly. · ${githubLink()}</footer>
+    <footer>Fan-made project. Not affiliated with OpenCode or Anomaly Innovations, Inc. · ${githubLink()}</footer>
   </div>`;
   document.getElementById('save').onclick=async()=>{
     const v=document.getElementById('key').value.trim();
