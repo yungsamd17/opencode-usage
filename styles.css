@@ -102,11 +102,13 @@ dl.spec{margin:16px 0 0}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .panel-models{list-style:none;margin:12px 0 0;padding:0}
 .panel-models li{padding:6px 0}
-.panel-model .model-name{font-size:13px;line-height:20px}
+.panel-model .model-name{font-size:12px;line-height:20px}
 .paid-inline{color:var(--dim)}
 .panel-paid{margin-top:10px;font-family:var(--mono);font-size:13px;line-height:20px;color:var(--dim);font-variant-numeric:tabular-nums}
-.mark-bars{list-style:none;margin:12px 0 0;padding:0}
-.mark-bars li{display:grid;grid-template-columns:92px 1fr 40px;align-items:center;gap:12px;padding:4px 0;
+.bar-label{margin-top:14px;font-family:var(--mono);font-size:11px;line-height:16px;color:var(--faint)}
+.panel .bar-label{margin-top:12px}
+.mark-bars{list-style:none;margin:4px 0 0;padding:0}
+.mark-bars li{display:grid;grid-template-columns:92px 1fr 76px;align-items:center;gap:12px;padding:4px 0;
   font-family:var(--mono);font-size:12px;line-height:16px;color:var(--dim);font-variant-numeric:tabular-nums}
 .mark-bars .share{margin-top:0}
 .mark-val{text-align:right;color:var(--ink)}

@@ -194,8 +194,9 @@ function dayPanel(d,isToday){
     <div><dt>Out</dt><dd>${fmtK(d.freeOutput)}</dd></div>
     <div><dt>Cache</dt><dd>${fmtK(d.freeCache??d.cache)}</dd></div>
   </dl>
+  <div class="bar-label">share of day</div>
   <ul class="panel-models">
-  ${top.map(m=>`<li class="panel-model"><div class="model-row"><span class="model-name">${esc(m.model)}${m.cost>0?` <span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-req">${fmt(m.requests)} req</span></div><div class="share" aria-hidden="true"><i style="width:${d.requests?Math.round(m.requests/d.requests*100):0}%"></i></div></li>`).join('')}
+  ${top.map(m=>`<li class="panel-model"><div class="model-row"><span class="model-name">${esc(m.model)}${m.cost>0?` <span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-req">${fmt(m.requests)} req · ${d.requests?Math.round(m.requests/d.requests*100):0}%</span></div><div class="share" role="img" aria-label="${esc(m.model)} share of day ${d.requests?Math.round(m.requests/d.requests*100):0}%"><i style="width:${d.requests?Math.round(m.requests/d.requests*100):0}%"></i></div></li>`).join('')}
   ${d.models.length>3?`<li class="more-models">+${d.models.length-3} more models</li>`:''}
   </ul>
   ${d.paidRequests>0?`<div class="panel-paid">Paid ${fmtCost(d.paidCost)} · ${fmt(d.paidRequests)} req</div>`:''}
@@ -209,7 +210,8 @@ function markBars(ms){
     return {...m,w:Math.pow(0.5,age/7)};
   });
   const max=Math.max(...rows.map(r=>r.w),0.0001);
-  return `<ul class="mark-bars" aria-label="Calibration marks by weight">${rows.map(r=>`<li><span class="mark-date">${esc(dateLabelUTC(r.day||todayUTC()))}</span><span class="share"><i style="width:${Math.round(r.w/max*100)}%"></i></span><span class="mark-val">${fmt(r.freeRequests)}</span></li>`).join('')}</ul>`;
+  const wsum=rows.reduce((a,r)=>a+r.w,0);
+  return `<div class="bar-label">weight in estimate</div><ul class="mark-bars" aria-label="Calibration marks by weight in estimate">${rows.map(r=>`<li><span class="mark-date">${esc(dateLabelUTC(r.day||todayUTC()))}</span><span class="share" role="img" aria-label="weight ${Math.round(r.w/wsum*100)}%"><i style="width:${Math.round(r.w/max*100)}%"></i></span><span class="mark-val">${fmt(r.freeRequests)} · ${Math.round(r.w/wsum*100)}%</span></li>`).join('')}</ul>`;
 }
 function modelRow(m,total,count){
   const share=total?Math.round(m.requests/total*100):0;
