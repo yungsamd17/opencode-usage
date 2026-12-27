@@ -138,7 +138,7 @@ function render(){
 
   <section id="week"><h2><span class="marker">[1]</span> Last 7 days</h2>
     <div class="chart-wrap">
-      ${cap?`<div class="capline" aria-hidden="true" style="top:${34+64-capBarH}px"></div>`:''}
+      ${cap?`<div class="capline" aria-hidden="true" style="top:${34+64-capBarH}px"><span>~${fmt(cap)}</span></div>`:''}
       <div class="chart">
       ${days.map(d=>{const v=dayData(d).freeRequests;const h=v?Math.max(4,Math.round(v/maxV*64)):2;
         return `<button class="col ${v?'':'zero'} ${d===sel?'sel':''} ${d===todayUTC()?'today-col':''}" data-day="${d}" aria-pressed="${d===sel}" aria-label="${dateLabelUTC(d)}: ${v} free requests${d===todayUTC()?', today':''}"><span class="v">${v||''}</span><span class="track"><span class="b" style="height:${h}px"></span></span><span class="dow">${'SMTWTFS'[new Date(d+'T00:00:00Z').getUTCDay()]}</span></button>`;}).join('')}
