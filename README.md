@@ -11,7 +11,7 @@ Fan-made project. Not affiliated with OpenCode or Anomaly Innovations, Inc.
 - Free requests today, with a meter against your estimated daily cap
 - Cap calibrated from your own limit marks, recent marks weighted heavier
 - Paid overflow as a small secondary counter, hidden at zero
-- Last 7 days graph, per-day detail, and per-model breakdown
+- 7 days graph, per-day detail, and per-model breakdown
 
 Your API key stays in your browser. No accounts, no database, no analytics, no paid wall.
 

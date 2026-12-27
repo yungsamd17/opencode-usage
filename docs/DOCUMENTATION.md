@@ -69,8 +69,10 @@ Copy-in procedure when the Space UI changes:
 2. Create a **Custom** API key with only **Usage: Read**. The key must be
    created by a workspace owner/admin; members cannot read workspace
    usage.
-3. Paste the key into the site's setup screen. It is saved only in your
-   browser's `localStorage`.
+3. Paste the key into the site's setup screen. It is validated through
+   the proxy first and only saved to your browser's `localStorage` after
+   a successful response, so a rejected replacement key never overwrites
+   a working one.
 4. Replace or remove the key any time from the footer. Removing it also
    clears the cached snapshot. Calibration marks are kept until cleared
    separately.
@@ -120,8 +122,10 @@ exposes usage counts.
 
 - No cap is invented before the first mark. The meter shows usage only,
   with a prompt to mark the limit when OpenCode cuts you off.
-- **Mark limit reached** records today's free request count as a mark
-  (two-tap confirm, so it is not set by accident). Mark only on a day
+- **Mark limit reached** refreshes first, then records today's fresh free
+  request count as a mark (two-tap confirm, so it is not set by
+  accident). Marking again on the same UTC day replaces that day's mark
+  instead of stacking another. Mark only on a day
   where usage was counted for the whole day; a partial day teaches the
   estimate a cap that is too low.
 - Estimated cap is a recency-weighted average of all marks:
@@ -136,16 +140,21 @@ exposes usage counts.
 - **Clear marks** deletes the whole mark history and returns to the
   uncalibrated state.
 - Marks are per browser, like the key. A new browser starts
-  uncalibrated.
+  uncalibrated. Stored marks are validated on read: invalid dates,
+  non-positive counts, and future-dated marks are dropped, future
+  timestamps are clamped, and duplicate same-day marks collapse to the
+  latest.
 
 ## Refresh behaviour
 
-- Refresh on open and on returning to the tab, plus a manual Refresh
-  button. The updated time sits under the button.
+- Refresh on open and on returning to the tab when the last fetch is
+  over three minutes old, plus a manual Refresh button that always
+  refreshes. The updated time sits under the button.
 - Refresh goes browser → `/api/usage` proxy → OpenCode export, so it
   normally lands in about a second.
 - The last snapshot renders instantly from `localStorage` while a
-  refresh runs; the reset countdown re-renders every minute.
+  refresh runs; the reset countdown text updates every minute without
+  re-rendering the page, so focus is never stolen.
 - Errors show plainly (missing/rejected key, OpenCode unreachable)
   instead of spinning.
 
@@ -212,8 +221,10 @@ Notes for a fork:
 - OpenCode design language: warm cream / near-black palette, monospace,
   bracketed `[0]`–`[3]` section markers, small radii, divider-light.
 - Less word-heavy by design: meter, graph, and share bars carry the
-  meaning; labels stay short and literal. Essential honesty labels
-  (estimated cap, limit reached, free vs paid) always stay.
+  meaning; labels stay short and literal. Bars are labelled once per
+  group ("share of day" in the day panel, "weight in estimate" above
+  calibration marks). Essential honesty labels (estimated cap, limit
+  reached, free vs paid) always stay.
 - Accessibility: WCAG AA text contrast in dark and light themes, visible
   focus rings, tap targets at least 40px, meter as a labelled
   progressbar, graph days as pressed-state buttons with full date

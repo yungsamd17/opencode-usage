@@ -12,7 +12,7 @@
  */
 const LS = { key:'oc.key', marks:'oc.marks', snap:'oc.snapshot' };
 const $app = document.getElementById('app');
-let state = { days:[], fetchedAt:null, selected:null, refreshing:false, error:'' };
+let state = { days:[], fetchedAt:null, selected:null, refreshing:false, error:'', marking:false, savingKey:false, renderedDay:null };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Math.round(n).toLocaleString('en-US');
@@ -66,7 +66,30 @@ function splitRow(line){
   }
   out.push(cur); return out;
 }
-function marks(){ try{ return JSON.parse(localStorage.getItem(LS.marks)||'[]'); }catch{ return []; } }
+function validDay(day){
+  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const d=new Date(day+'T00:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0,10)===day;
+}
+function marks(){
+  let raw; try{ raw=JSON.parse(localStorage.getItem(LS.marks)||'[]'); }catch{ return []; }
+  if(!Array.isArray(raw)) return [];
+  const now=Date.now(), today=todayUTC(), byDay=new Map();
+  for(const m of raw){
+    if(!m||typeof m!=='object') continue;
+    const free=+m.freeRequests;
+    if(!validDay(m.day)||m.day>today||!Number.isFinite(free)||free<=0) continue;
+    let at=new Date(m.at).getTime();
+    if(!Number.isFinite(at)) at=new Date(m.day+'T00:00:00Z').getTime();
+    at=Math.min(at,now); // clamp future timestamps, reject future days above
+    const clean={at:new Date(at).toISOString(),day:m.day,freeRequests:Math.round(free),
+      models:Array.isArray(m.models)?m.models.filter(x=>x&&typeof x.model==='string'&&Number.isFinite(+x.requests)&&+x.requests>=0)
+        .map(x=>({model:x.model,requests:Math.round(+x.requests)})):[]};
+    const prev=byDay.get(m.day);
+    if(!prev||clean.at>=prev.at) byDay.set(m.day,clean); // one mark per UTC day, latest wins
+  }
+  return [...byDay.values()].sort((a,b)=>a.at.localeCompare(b.at));
+}
 function estimatedCap(){
   const ms=marks(); if(!ms.length) return null;
   const now=Date.now(); let wsum=0,total=0;
@@ -88,7 +111,23 @@ function updatedLabel(){
   return 'Updated ' + (same ? d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})
     : d.toLocaleDateString([], {day:'numeric',month:'short'}) + ' ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
 }
+function focusKey(el){
+  if(!el||el===document.body||!$app.contains(el)) return null;
+  if(el.id) return '#'+CSS.escape(el.id);
+  if(el.dataset&&el.dataset.day) return `.col[data-day="${el.dataset.day}"]`;
+  return null;
+}
 function render(){
+  const sel=focusKey(document.activeElement);
+  const val=sel==='#key'?document.activeElement.value:null;
+  renderNow();
+  if(sel){
+    const el=document.querySelector(sel);
+    if(el&&!el.disabled){ if(val!=null&&'value' in el) el.value=val; el.focus({preventScroll:true}); }
+  }
+}
+function renderNow(){
+  state.renderedDay=todayUTC();
   const key=localStorage.getItem(LS.key);
   if(!key) return renderSetup();
   const today=dayData(todayUTC());
@@ -159,8 +198,8 @@ function render(){
     </dl>${markBars(ms)}`
     :`<p class="explainer" style="margin-top:12px">No cap yet. Mark it when OpenCode cuts you off.</p>`}
     <div class="actions">
-      <button id="mark" class="${cap?'':'primary'}">${state.confirmMark?`Mark at ${fmt(today.freeRequests)}?`:'Mark limit reached'}</button>
-      ${cap?'<button id="clear">Clear calibration</button>':''}
+      <button id="mark" class="${cap?'':'primary'}" ${state.marking||state.refreshing?'disabled':''}>${state.marking?'Checking…':state.confirmMark?`Mark at ${fmt(today.freeRequests)}?`:'Mark limit reached'}</button>
+      ${cap?'<button id="clear">Clear marks</button>':''}
     </div>
   </section>
   <footer>
@@ -216,16 +255,22 @@ function markBars(ms){
 function modelRow(m,total,count){
   const share=total?Math.round(m.requests/total*100):0;
   return `<li><div class="model-row">
-    <span class="model-left"><span class="model-name"><span class="model-name-text">${esc(m.model)}</span>${m.cost>0?`<span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span><span class="model-sub">${m.cost>0?'Paid':'Free'}</span></span>
+    <span class="model-left"><span class="model-name"><span class="model-name-text">${esc(m.model)}</span>${m.cost>0?`<span class="paid-inline">Paid ${fmtCost(m.cost)}</span>`:''}</span>${m.cost>0?'':'<span class="model-sub">Free</span>'}</span>
     <span class="model-right"><span class="req">${fmt(m.requests)} req</span><span class="tok">${fmtK(m.input+m.output)} · ${share}%</span></span>
   </div>${count>1?`<div class="share" aria-hidden="true"><i style="width:${share}%"></i></div>`:''}</li>`;
 }
-function markLimit(){
+async function markLimit(){
+  if(state.marking||state.refreshing) return;
+  state.marking=true; state.error=''; render();
+  const ok=await refresh(true); // fresh count before confirm and before recording
+  state.marking=false;
+  if(!ok){ state.confirmMark=false; render(); return; }
   const today=dayData(todayUTC());
-  if(!today.freeRequests){ state.error='No free usage today yet.'; render(); return; }
+  if(!today.freeRequests){ state.error='No free usage today yet.'; state.confirmMark=false; render(); return; }
   if(!state.confirmMark){ state.confirmMark=true; render(); return; }
   state.confirmMark=false;
-  const ms=marks(); ms.push({at:new Date().toISOString(),day:todayUTC(),freeRequests:today.freeRequests,
+  const ms=marks().filter(m=>m.day!==todayUTC()); // replace same-day mark, never stack
+  ms.push({at:new Date().toISOString(),day:todayUTC(),freeRequests:today.freeRequests,
     models:today.models.filter(m=>m.cost===0).map(m=>({model:m.model,requests:m.requests}))});
   localStorage.setItem(LS.marks,JSON.stringify(ms)); state.error=''; render();
 }
@@ -254,32 +299,52 @@ function renderSetup(replace){
     ${state.error?`<p class="error" role="alert">${esc(state.error)}</p>`:''}
     <label for="key">API key</label>
     <input type="password" id="key" placeholder="Paste key" autocomplete="off">
-    <div class="actions"><button id="save" class="primary">${replace?'Replace key':'Save'}</button>
+    <div class="actions"><button id="save" class="primary" ${state.savingKey?'disabled':''}>${state.savingKey?'Checking…':replace?'Replace key':'Save'}</button>
     ${replace?'<button id="remove">Remove key</button><button id="back">Back</button>':''}</div>
     <footer>Fan-made project. Not affiliated with OpenCode or Anomaly Innovations, Inc. · ${githubLink()}</footer>
   </div>`;
   document.getElementById('save').onclick=async()=>{
+    if(state.savingKey) return;
     const v=document.getElementById('key').value.trim();
     if(!v){ state.error='Paste an API key first.'; renderSetup(replace); return; }
-    localStorage.setItem(LS.key,v); state.error=''; render(); await refresh(true);
+    state.savingKey=true; state.error=''; renderSetup(replace);
+    try{
+      const data=await fetchUsage(v); // validate candidate first; old key untouched on failure
+      localStorage.setItem(LS.key,v);
+      state.days=parseCSV(data.csv||''); state.fetchedAt=data.fetchedAt||new Date().toISOString();
+      localStorage.setItem(LS.snap,JSON.stringify({days:state.days,fetchedAt:state.fetchedAt}));
+      state.savingKey=false; state.error=''; render();
+    }catch(e){
+      state.savingKey=false;
+      state.error=(e.message||'Key rejected.')+' Previous key kept.';
+      renderSetup(replace);
+      const input=document.getElementById('key'); if(input){ input.value=v; input.focus({preventScroll:true}); }
+    }
   };
   const rm=document.getElementById('remove');
   if(rm) rm.onclick=()=>{localStorage.removeItem(LS.key);localStorage.removeItem(LS.snap);state.days=[];state.fetchedAt=null;render();};
   const back=document.getElementById('back'); if(back) back.onclick=render;
 }
 // PWA addition: localStorage snapshot + stateless proxy data layer.
+async function fetchUsage(key){
+  const r=await fetch('/api/usage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error||'Refresh failed.');
+  return data;
+}
 async function refresh(force){
-  const key=localStorage.getItem(LS.key); if(!key||state.refreshing) return;
-  if(!force && state.fetchedAt && Date.now()-new Date(state.fetchedAt).getTime()<180000) return;
+  const key=localStorage.getItem(LS.key); if(!key) return false;
+  if(state.refreshing) return false;
+  if(!force && state.fetchedAt && Date.now()-new Date(state.fetchedAt).getTime()<180000) return true;
   state.refreshing=true; state.error=''; render();
+  let ok=true;
   try{
-    const r=await fetch('/api/usage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key})});
-    const data=await r.json().catch(()=>({}));
-    if(!r.ok) throw new Error(data.error||'Refresh failed.');
+    const data=await fetchUsage(key);
     state.days=parseCSV(data.csv||''); state.fetchedAt=data.fetchedAt||new Date().toISOString();
     localStorage.setItem(LS.snap,JSON.stringify({days:state.days,fetchedAt:state.fetchedAt}));
-  }catch(e){ state.error=e.message||'Refresh failed.'; }
+  }catch(e){ ok=false; state.error=e.message||'Refresh failed.'; }
   state.refreshing=false; render();
+  return ok;
 }
 function loadSnapshot(){
   try{ const s=JSON.parse(localStorage.getItem(LS.snap)||'null');
@@ -287,7 +352,16 @@ function loadSnapshot(){
 }
 loadSnapshot(); render(); refresh(false);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) refresh(false); });
-setInterval(()=>{ if(localStorage.getItem(LS.key)) render(); },60000);
+setInterval(()=>{
+  if(!localStorage.getItem(LS.key)) return;
+  if(state.renderedDay&&state.renderedDay!==todayUTC()){ render(); return; }
+  const reset=resetInfo();
+  const r1=document.querySelector('.reset-block .r1'), r2=document.querySelector('.reset-block .r2');
+  if(r1) r1.textContent=reset.at;
+  if(r2) r2.textContent=reset.in;
+  const upd=document.querySelector('.updated');
+  if(upd&&!state.refreshing) upd.textContent=updatedLabel();
+},60000);
 if('serviceWorker' in navigator){
   let swReloaded=false; const hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
